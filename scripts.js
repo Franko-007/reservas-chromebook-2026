@@ -197,7 +197,7 @@ function _mountAuthChip() {
 
 let STOCK_MAXIMO   = 108; 
 let STOCK_REEMPLAZO = 4;
-let DOCENTES_NSG = ["ALEXIS CORTÉS", "ALLYSON RIOS", "ANA OGAZ", "ANDREA SALAZAR", "ANDREA DONOSO", "AVIGUEY GONZALEZ", "CAMILA CONTRERAS", "CAMILA GONZÁLEZ", "CARLA MERA", "CARLOS ARAYA", "CARMEN ÁLVAREZ", "CAROLINA MIRANDA", "CAROLINA REYES", "CECILIA GARCÍA", "CLAUDIA TOLEDO", "CONSTANZA LÓPEZ", "DANIELA AMPUERO", "DANIELA CARRASCO", "DANIEL CIFUENTES", "DANIEL VITTA", "DANIELA VERA", "DANIELA VALENZUELA", "DEBORA GAETE", "DEBORA GONZÁLEZ", "ELIZABETH MIRANDA", "ERIKA KINDERMANN", "FERNANDA RÍOS", "FRANCISCA MAUREIRA", "FRANCISCA COFRÉ", "FRANCISCA VIZCAYA", "GIOVANNA ARIAS", "GOLDIE FARÍAS", "HERNÁN REYES", "JAVIERA ALIAGA", "JOAQUÍN ALMUNA", "KARIMME GUTIÉRREZ", "KARINA BARRIOS", "KAROLINA RIFFO", "LEONARDO RÍOS", "LORENA ARANCIBIA", "LUIS SÁNCHEZ", "MACARENA BELTRÁN", "MARÍA MONZÓN", "MARÍA GONZÁLEZ", "MARISOL GUAJARDO", "MATÍAS CUEVAS", "MATÍAS PEÑALOZA", "NATALIA CARTES", "NATALY HIDALGO", "NICOLE BELLO", "PAOLA ÁVILA", "PATRICIA NÚÑEZ", "PAULINA ARGOMEDO", "PRISCILA VALENZUELA", "REINA ORTEGA", "STEPHANY GUZMÁN", "VÍCTOR BARRIENTOS", "YADIA CERDA", "YARITZA LEÓN", "YESSENIA SÁNCHEZ"];
+let DOCENTES_NSG = ["ALEXIS CORTÉS", "ALLYSON RIOS", "ANA OGAZ", "ANDREA SALAZAR", "ANDREA DONOSO", "AVIGUEY GONZALEZ", "BELLA ARANEDA", "CAMILA CONTRERAS", "CAMILA GONZÁLEZ", "CARLA MERA", "CARLOS ARAYA", "CARMEN ÁLVAREZ", "CAROLINA MIRANDA", "CAROLINA REYES", "CECILIA GARCÍA", "CLAUDIA TOLEDO", "CONSTANZA LÓPEZ", "DANIELA AMPUERO", "DANIELA CARRASCO", "DANIEL CIFUENTES", "DANIELA VERA", "DANIELA VALENZUELA", "DÉBORA GAETE", "DEBORA GONZÁLEZ", "ELIZABETH MIRANDA", "ERIKA KINDERMANN", "FERNANDA RÍOS", "FRANCISCA MAUREIRA", "FRANCISCA COFRÉ", "FRANCISCA VIZCAYA", "GIOVANNA ARIAS", "GOLDIE FARÍAS", "HERNÁN REYES", "JAVIERA ALIAGA", "JOAQUÍN ALMUNA", "KARIMME GUTIÉRREZ", "KARINA BARRIOS", "KAROLINA RIFFO", "LEONARDO RÍOS", "LORENA ARANCIBIA", "LUIS SÁNCHEZ", "MACARENA BELTRÁN", "MARÍA MONZÓN", "MARÍA GONZÁLEZ", "MARISOL GUAJARDO", "MATÍAS CUEVAS", "MATÍAS PEÑALOZA", "NATALY HIDALGO", "NICOLE BELLO", "PAOLA ÁVILA", "PATRICIA NÚÑEZ", "PAULINA ARGOMEDO", "PRISCILA VALENZUELA", "MARIBEL ORTEGA", "STEPHANY GUZMÁN", "VÍCTOR BARRIENTOS", "YADIA CERDA", "YESSENIA SÁNCHEZ"];
 
 function _applyConfig(config) {
     if (!config) return;
@@ -347,7 +347,7 @@ const SCHOOL_WEEKS = {
         5: { start: 26, end: 30, label: "Semana 5" }
     },
     "2026-10": {
-        1: { start: 3,  end: 6,  label: "Semana 1" },
+        1: { start: 2,  end: 6,  label: "Semana 1" },
         2: { start: 9,  end: 13, label: "Semana 2" },
         3: { start: 16, end: 20, label: "Semana 3" },
         4: { start: 23, end: 27, label: "Semana 4" },
@@ -392,6 +392,18 @@ function getWeekRanges(year, month) {
         d.setDate(d.getDate() + 7);
     }
     return ranges;
+}
+
+// Límites efectivos de una semana: la primera semana abarca desde el día 1 del mes y la última hasta fin de mes,
+// así ningún registro queda "huérfano" fuera de las semanas definidas (feriados, días sueltos, etc.)
+function _weekBounds(ranges, w) {
+    const keys = Object.keys(ranges).map(Number).sort((a, b) => a - b);
+    const r = ranges[w];
+    if (!r) return null;
+    return {
+        start: w === keys[0] ? 1 : r.start,
+        end:   w === keys[keys.length - 1] ? 31 : r.end
+    };
 }
 
 function getCurrentSchoolWeek(year, month, day) {
@@ -957,7 +969,8 @@ function renderAll() {
         let matchWeek = true;
         if (currentWeek > 0 && weekRanges[currentWeek]) {
             const day = new Date(d.fecha + "T00:00:00").getDate();
-            matchWeek = (day >= weekRanges[currentWeek].start && day <= weekRanges[currentWeek].end);
+            const wb = _weekBounds(weekRanges, currentWeek);
+            matchWeek = (day >= wb.start && day <= wb.end);
         }
 
         const totalOut = (parseInt(d.chromebooks || 0) + parseInt(d.reemplazo || 0));
@@ -1167,9 +1180,10 @@ function updateKPIs(base) {
         labelSemTxt = `${lunesKpi.getDate()}/${lunesKpi.getMonth() + 1} – ${viernesKpi.getDate()}/${viernesKpi.getMonth() + 1}`;
     } else if (weekRanges[currentWeek]) {
         const range = weekRanges[currentWeek];
+        const wb = _weekBounds(weekRanges, currentWeek);
         prestSemana = mesCompleto.filter(d => {
             const day = new Date(d.fecha + "T00:00:00").getDate();
-            return day >= range.start && day <= range.end;
+            return day >= wb.start && day <= wb.end;
         }).length;
         const schoolLabel = range.label || `Semana ${currentWeek}`;
         labelSemTxt = `${schoolLabel} · días ${range.start}–${range.end}`;
